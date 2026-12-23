@@ -4,6 +4,7 @@ namespace PhpOffice\PhpSpreadsheet\Calculation\MathTrig;
 
 use PhpOffice\PhpSpreadsheet\Calculation\Exception;
 use PhpOffice\PhpSpreadsheet\Calculation\Functions;
+use PhpOffice\PhpSpreadsheet\Calculation\Information\ErrorValue;
 use PhpOffice\PhpSpreadsheet\Calculation\Information\ExcelError;
 
 class Helpers
@@ -51,6 +52,31 @@ class Helpers
         }
 
         throw new Exception(ExcelError::throwError($number));
+    }
+
+    /**
+     * Numbers among the arguments of a function such as PRODUCT.
+     * Text, booleans and empty cells in a range or an array are ignored,
+     * but text typed as an argument has to be numeric.
+     *
+     * @param mixed[] $args
+     *
+     * @return array<float|int>
+     */
+    public static function numbersFromArguments(array $args): array
+    {
+        $numbers = [];
+        foreach (Functions::flattenArrayIndexed($args) as $key => $value) {
+            if (is_numeric($value)) {
+                $numbers[] = 0 + $value;
+            } elseif (ErrorValue::isError($value, true)) {
+                throw new Exception(ExcelError::throwError($value));
+            } elseif ($value !== null && !Functions::isCellValue($key)) {
+                $numbers[] = self::validateNumericNullBool($value);
+            }
+        }
+
+        return $numbers;
     }
 
     /**

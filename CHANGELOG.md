@@ -43,6 +43,7 @@ Some earlier branches remain supported and security fixes are applied to them; i
 - `T.INV()` returns `#NUM!` for a probability of 0 or 1 instead of throwing a `DivisionByZeroError`, and `T.INV.2T()` and `TINV()` return `#NUM!` for a probability of 0 instead of 100. [PR #5208](https://github.com/PHPOffice/PhpSpreadsheet/pull/5208)
 - `EDATE()` and `EOMONTH()` truncate a negative fraction of months towards 0, as Excel does, so `EDATE(DATE(2024,1,15),-1.9)` moves back one month instead of two. [PR #5204](https://github.com/PHPOffice/PhpSpreadsheet/pull/5204)
 - `WEEKDAY()` accepts return types 11 to 17, which number the days from 1 starting on Monday to Sunday respectively, instead of returning `#NUM!`. [PR #5203](https://github.com/PHPOffice/PhpSpreadsheet/pull/5203)
+- `PRODUCT()` and `SUMSQ()` ignore text and booleans in cells, as Excel does, instead of returning `#VALUE!`. The same applies to `SUBTOTAL(6)` and `DPRODUCT()`.
 - `UNICHAR()` of a surrogate code point (55296 to 57343) returns `#N/A`, as in Excel, instead of an empty string. [PR #5202](https://github.com/PHPOffice/PhpSpreadsheet/pull/5202)
 - `PROPER()` starts a new word after any character that is not a letter, as Excel does, so `HELLO.THERE` becomes `Hello.There` and `don't` becomes `Don'T`. [PR #5197](https://github.com/PHPOffice/PhpSpreadsheet/pull/5197)
 - `NUMBERVALUE()` of a text without a decimal separator, such as `"1,234"` or `"50%"`, returns the number instead of #VALUE!. [PR #5212](https://github.com/PHPOffice/PhpSpreadsheet/pull/5212)

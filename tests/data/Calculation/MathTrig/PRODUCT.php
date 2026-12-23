@@ -74,6 +74,9 @@ return [
         null,
         null,
     ],
-    ['#VALUE!', 1, 'y', 3],
+    'text in a cell is ignored' => [3, 1, 'y', 3],
+    'boolean in a cell is ignored' => [3, 1, false, 3],
+    'only text' => [0, 'x', 'y'],
+    'error in a cell' => ['#DIV/0!', 1, '=1/0', 3],
     [6, 1, '2', 3],
 ];

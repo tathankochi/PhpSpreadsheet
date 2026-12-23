@@ -24,9 +24,8 @@ class SumSquares
             $returnValue = 0;
 
             // Loop through arguments
-            foreach (Functions::flattenArray($args) as $arg) {
-                $arg1 = Helpers::validateNumericNullSubstitution($arg, 0);
-                $returnValue += ($arg1 * $arg1);
+            foreach (Helpers::numbersFromArguments($args) as $number) {
+                $returnValue += $number * $number;
             }
         } catch (Exception $e) {
             return $e->getMessage();
