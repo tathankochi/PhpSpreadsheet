@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpOffice\PhpSpreadsheetTests\Calculation\Functions\LookupRef;
 
+use PhpOffice\PhpSpreadsheet\Calculation\Information\ExcelError;
 use PhpOffice\PhpSpreadsheet\Calculation\LookupRef;
 use PhpOffice\PhpSpreadsheet\NamedRange;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -44,6 +45,60 @@ class OffsetTest extends AllSetupTeardown
         self::assertSame('#REF!', $sheet->getCell('A4')->getCalculatedValue());
         $sheet->getCell('A5')->setValue('=OFFSET(C1, 0, 0)');
         self::assertSame(5, $sheet->getCell('A5')->getCalculatedValue());
+    }
+
+    #[DataProvider('providerOffsetArguments')]
+    public function testOffsetArguments(int|float $expectedResult, string $formula): void
+    {
+        $sheet = $this->getSheet();
+        $sheet->fromArray([[1, 10, 100], [2, 20, 200], [3, 30, 300], [4, 40, 400]], null, 'B1');
+        $sheet->getCell('A1')->setValue($formula);
+        self::assertSame($expectedResult, $sheet->getCell('A1')->getCalculatedValue());
+    }
+
+    public static function providerOffsetArguments(): array
+    {
+        return [
+            'fractional rows' => [3, '=OFFSET(B1,2.9,0)'],
+            'negative fractional rows' => [2, '=OFFSET(B3,-1.9,0)'],
+            'fractional columns' => [10, '=OFFSET(B1,0,1.9)'],
+            'negative fractional columns' => [10, '=OFFSET(D1,0,-1.9)'],
+            'calculated rows and height' => [5, '=SUM(OFFSET(B1,COUNT(B1:B3)/2,0,5/2,1))'],
+            'numeric text' => [2, '=OFFSET(B1,"1",0)'],
+            'boolean' => [2, '=OFFSET(B1,TRUE,0)'],
+            'negative height' => [9, '=SUM(OFFSET(B4,0,0,-3,1))'],
+            'negative height, moved' => [5, '=SUM(OFFSET(B4,-1,0,-2,1))'],
+            'negative width' => [440, '=SUM(OFFSET(D4,0,0,1,-2))'],
+            'negative height and width' => [77, '=SUM(OFFSET(C4,0,0,-2,-2))'],
+            'negative height of a range' => [3, '=SUM(OFFSET(B2:B3,0,0,-2))'],
+        ];
+    }
+
+    #[DataProvider('providerOffsetArgumentErrors')]
+    public function testOffsetArgumentErrors(string $expectedResult, string $formula): void
+    {
+        $sheet = $this->getSheet();
+        $sheet->fromArray([[1, 10, 100], [2, 20, 200], [3, 30, 300], [4, 40, 400]], null, 'B1');
+        $sheet->getCell('A1')->setValue($formula);
+        self::assertSame($expectedResult, $sheet->getCell('A1')->getCalculatedValue());
+    }
+
+    public static function providerOffsetArgumentErrors(): array
+    {
+        return [
+            'text as rows' => [ExcelError::VALUE(), '=OFFSET(B1,"x",0)'],
+            'text as columns' => [ExcelError::VALUE(), '=OFFSET(B1,0,"x")'],
+            'text as height' => [ExcelError::VALUE(), '=SUM(OFFSET(B1,0,0,"x",1))'],
+            'text as width' => [ExcelError::VALUE(), '=SUM(OFFSET(B1,0,0,1,"x"))'],
+            'error as rows' => [ExcelError::DIV0(), '=OFFSET(B1,1/0,0)'],
+            'error as height' => [ExcelError::DIV0(), '=SUM(OFFSET(B1,0,0,1/0,1))'],
+            'height is 0' => [ExcelError::REF(), '=SUM(OFFSET(B3,0,0,0,1))'],
+            'width is 0' => [ExcelError::REF(), '=SUM(OFFSET(B3,0,0,1,0))'],
+            'above the first row' => [ExcelError::REF(), '=SUM(OFFSET(B3,0,0,-4,1))'],
+            'left of the first column' => [ExcelError::REF(), '=SUM(OFFSET(B3,0,0,1,-3))'],
+            'below the last row' => [ExcelError::REF(), '=OFFSET(B1,1048576,0)'],
+            'right of the last column' => [ExcelError::REF(), '=OFFSET(B1,0,16384)'],
+        ];
     }
 
     public function testOffsetNamedRange(): void
