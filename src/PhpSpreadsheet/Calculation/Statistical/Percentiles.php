@@ -5,6 +5,7 @@ namespace PhpOffice\PhpSpreadsheet\Calculation\Statistical;
 use PhpOffice\PhpSpreadsheet\Calculation\Exception;
 use PhpOffice\PhpSpreadsheet\Calculation\Functions;
 use PhpOffice\PhpSpreadsheet\Calculation\Information\ExcelError;
+use PhpOffice\PhpSpreadsheet\Calculation\MathTrig\Round;
 
 class Percentiles
 {
@@ -66,9 +67,8 @@ class Percentiles
      * PERCENTRANK.
      *
      * Returns the rank of a value in a data set as a percentage of the data set.
-     * Note that the returned rank is simply rounded to the appropriate significant digits,
-     *      rather than floored (as MS Excel), so value 3 for a value set of  1, 2, 3, 4 will return
-     *      0.667 rather than 0.666
+     * Note that the returned rank is truncated to the significant digits rather than rounded,
+     *      so value 3 for a value set of  1, 2, 3, 4 will return 0.666 rather than 0.667
      *
      * @param mixed $valueSet An array of (float) values, or a reference to, a list of numbers
      * @param mixed $value The number whose rank you want to find
@@ -87,6 +87,10 @@ class Percentiles
             $significance = StatisticalValidations::validateInt($significance);
         } catch (Exception $e) {
             return $e->getMessage();
+        }
+
+        if ($significance < 1) {
+            return ExcelError::NAN();
         }
 
         /** @var array<float|int|numeric-string> */
@@ -114,7 +118,10 @@ class Percentiles
             $pos += (($value - $valueSet[$pos]) / ($testValue - $valueSet[$pos]));
         }
 
-        return round(((float) $pos) / $valueAdjustor, $significance);
+        /** @var float|string */
+        $result = Round::down(((float) $pos) / $valueAdjustor, $significance);
+
+        return $result;
     }
 
     /**
