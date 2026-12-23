@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PhpOffice\PhpSpreadsheetTests\Calculation;
 
 use PhpOffice\PhpSpreadsheet\Calculation\Exception as CalcExp;
+use PhpOffice\PhpSpreadsheet\Calculation\Information\ExcelError;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PHPUnit\Framework\TestCase;
 
@@ -55,6 +56,54 @@ class MissingArgumentsTest extends TestCase
             'if false missing arg' => [0, '=if(b1=2,6,)'],
             'if false omitted arg' => [false, '=if(b1=2,6)'],
             'multiple ifs and omissions' => [0, '=IF(0<9,,IF(0=0,,1))'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('providerEmptyArgument')]
+    public function testEmptyArgument(int|float $expected, string $formula): void
+    {
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->fromArray([[1, 2, 5, 9, 7], [2, 4, 3, 0, 6], [5, 0, 4]], null, 'B1', true);
+        $sheet->getCell('A1')->setValue($formula);
+        self::assertEqualsWithDelta($expected, $sheet->getCell('A1')->getCalculatedValue(), 1.0E-8);
+        $spreadsheet->disconnectWorksheets();
+    }
+
+    public static function providerEmptyArgument(): array
+    {
+        return [
+            'VLOOKUP finds an exact match' => [4, '=VLOOKUP(2,B1:C3,2,)'],
+            'HLOOKUP finds an exact match in an unsorted row' => [6, '=HLOOKUP(7,B1:F2,2,)'],
+            'MATCH finds an exact match in an unsorted row' => [4, '=MATCH(9,B1:F1,)'],
+            'MATCH looks for 0' => [3, '=MATCH(,C1:C3,)'],
+            'RANK is descending' => [1, '=RANK(5,B1:B3,)'],
+            'RANK.EQ is descending' => [3, '=RANK.EQ(1,B1:B3,)'],
+            'RANK of 0' => [1, '=RANK(,C1:C3,1)'],
+            'SORT is ascending' => [3, '=INDEX(SORT(D1:D3,1,),1)'],
+            'XIRR starts from its default guess' => [0.282487112, '=XIRR({-10,5,7},{40000,40100,40400},)'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('providerEmptyArgumentError')]
+    public function testEmptyArgumentError(string $expected, string $formula): void
+    {
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->fromArray([[1, 2, 5, 9, 7], [2, 4, 3, 0, 6], [5, 0, 4]], null, 'B1', true);
+        $sheet->getCell('A1')->setValue($formula);
+        self::assertSame($expected, $sheet->getCell('A1')->getCalculatedValue());
+        $spreadsheet->disconnectWorksheets();
+    }
+
+    public static function providerEmptyArgumentError(): array
+    {
+        return [
+            'VLOOKUP has no exact match' => [ExcelError::NA(), '=VLOOKUP(4,B1:C3,2,)'],
+            'HLOOKUP has no exact match' => [ExcelError::NA(), '=HLOOKUP(4,B1:F2,2,)'],
+            'MATCH has no exact match' => [ExcelError::NA(), '=MATCH(4,B1:B3,)'],
+            'RANK of a number that is not in the list' => [ExcelError::NA(), '=RANK(4,B1:B3,)'],
+            'VLOOKUP without a column number' => [ExcelError::VALUE(), '=VLOOKUP(2,B1:C3,,FALSE)'],
         ];
     }
 }

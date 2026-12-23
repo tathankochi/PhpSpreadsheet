@@ -20,7 +20,6 @@ use PhpOffice\PhpSpreadsheet\ReferenceHelper;
 use PhpOffice\PhpSpreadsheet\Shared\StringHelper;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
-use ReflectionClassConstant;
 use ReflectionMethod;
 use ReflectionParameter;
 use Throwable;
@@ -177,6 +176,23 @@ class Calculation extends CalculationLocale
         'TRUE' => true,
         'FALSE' => false,
         'NULL' => null,
+    ];
+
+    /**
+     * Functions which take an empty argument, as in =VLOOKUP(A1,B1:C9,2,), as 0
+     * rather than as the default of an omitted argument.
+     */
+    private const EMPTY_ARGUMENT_IS_ZERO = [
+        'HLOOKUP',
+        'IF',
+        'MATCH',
+        'MAX',
+        'MAXA',
+        'MIN',
+        'MINA',
+        'RANK',
+        'RANK.EQ',
+        'VLOOKUP',
     ];
 
     public static function keyInExcelConstants(string $key): bool
@@ -2346,7 +2362,7 @@ class Calculation extends CalculationLocale
                             }
                         } else {
                             /** @var mixed[] $arg */
-                            if ($arg['type'] === 'Empty Argument' && in_array($functionName, ['MIN', 'MINA', 'MAX', 'MAXA', 'IF'], true)) {
+                            if ($arg['type'] === 'Empty Argument' && in_array($functionName, self::EMPTY_ARGUMENT_IS_ZERO, true)) {
                                 $emptyArguments[] = false;
                                 $args[] = $arg['value'] = 0;
                                 $this->debugLog->writeDebugLog('Empty Argument reevaluated as 0');
@@ -2948,26 +2964,8 @@ class Calculation extends CalculationLocale
 
     private function getArgumentDefaultValue(ReflectionParameter $methodArgument): mixed
     {
-        $defaultValue = null;
-
-        if ($methodArgument->isDefaultValueAvailable()) {
-            $defaultValue = $methodArgument->getDefaultValue();
-            if ($methodArgument->isDefaultValueConstant()) {
-                $constantName = $methodArgument->getDefaultValueConstantName() ?? '';
-                // read constant value
-                if (str_contains($constantName, '::')) {
-                    [$className, $constantName] = explode('::', $constantName);
-                    /** @var class-string $className */
-                    $constantReflector = new ReflectionClassConstant($className, $constantName);
-
-                    return $constantReflector->getValue();
-                }
-
-                return constant($constantName);
-            }
-        }
-
-        return $defaultValue;
+        // getDefaultValue also returns the value of a default that is a constant
+        return $methodArgument->isDefaultValueAvailable() ? $methodArgument->getDefaultValue() : null;
     }
 
     /**
